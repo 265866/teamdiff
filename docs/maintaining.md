@@ -33,6 +33,11 @@ Commit the generated project on a branch named `main` (`git init --initial-branc
    must change its "Find whether this push releases" step with it. It creates the `release` label
    that release-plz puts on its pull request.
 
+   It sets the repository's description to the `description` answer without its backticks, which
+   GitHub would show as typed. With a `topics` answer, such as `[rust, cli]`, it sets the
+   repository's topics to exactly that list, so people can find it by topic. Without one, it
+   leaves GitHub's topics as they are.
+
    It adds the Actions policy that allows `pull_request_target` for `rule-changes.yml`; without
    it, a public repository doesn't run the rule-change check, and no pull request gets the "Rule
    changes stand alone" status. It turns on private vulnerability reporting, which
@@ -74,7 +79,9 @@ Commit the generated project on a branch named `main` (`git init --initial-branc
 5. Check the settings. `just check-github` reports each one as ok or wrong, and fails if any is
    wrong. It checks that the `RELEASE_PLZ_TOKEN` secret exists, but GitHub never shows it a
    secret's value, so the token's access is left to the check in step 4. A missing `main` ruleset,
-   one that isn't active and one that anything may bypass are each wrong.
+   one that isn't active and one that anything may bypass are each wrong, and so are a description
+   or topics that differ from the answers. Without a `topics` answer, topics on GitHub are only a
+   note, which gives the command that records them as the answer.
    On Windows, run it in Git Bash too:
 
    ```sh
@@ -122,7 +129,8 @@ a change that ships joins it. To ship:
 3. Merge the release pull request once its checks pass. Its CI runs `just policy-release`, which
    fails on what `just policy` only notes: a `**To write:**` prompt left in the README or a page,
    a README without an opening paragraph, or one without its picture: an image before its first
-   `##` linked to a heading of a page in `docs/`, or to a gallery page.
+   `##` linked to a heading of a page in `docs/`, or to a gallery page, unless
+   `no_readme_picture` in `Cargo.toml` gives the reason it has none.
    So the first release fails until the README is written. Run `just policy-release` to see
    what is left. The release workflow runs it again before it tags or publishes anything, on the
    pushes release-plz releases as `release-plz.toml` sets it up: from a pull request whose branch
@@ -450,6 +458,8 @@ on `main`, and `just setup-github` if it reports a wrong setting. Changing the p
 architectures needs nothing on GitHub, since `CI passed` covers whatever platforms CI runs. Some
 answers also change what GitHub needs:
 
+- **Description and topics.** `just setup-github` sets them on GitHub from the answers, such as
+  `--data 'topics=[rust, cli]'`.
 - **Visibility.** A private repository costs more to run and lacks some of what a public one has.
   Protecting its `main` needs GitHub Pro or a paid organization plan, and its CI draws on the
   account's included Actions usage, where macOS and Windows runners cost more than Linux ones.
@@ -490,8 +500,9 @@ hold need more than the update, and two can't change this way at all:
   it's missing, and don't run a plain `bun install` or `just web-build` on that branch: until
   the update merges, `.gitignore` doesn't ignore the app's `node_modules/` and `dist/`, so
   `just rule-changes` counts what they write. Then run the update with `--data web_ui=true` and
-  `--data 'other_interfaces=[web]'`, or, if the web UI becomes what a person sees first,
-  with `--data interface=web` and `--data 'other_interfaces=[terminal]'`. The update refuses
+  `--data 'other_interfaces=[web]'`, or, if the web UI becomes what a
+  person sees first, with `--data interface=web` and
+  `--data 'other_interfaces=[terminal]'`. The update refuses
   `web_ui=true` without `web` among the interfaces.
   Add the app's settings files to its pull request. When the app trips a check that only a rule
   can settle, such as a class name `just typos` flags, which only an entry in `_typos.toml` lets
